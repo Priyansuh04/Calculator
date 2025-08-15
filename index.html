@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculator</title>
+  <style>
+    :root {
+      --bg: #0f1220;
+      --panel: #151933;
+      --btn: #1f244a;
+      --btn-accent: #3a7afe;
+      --btn-accent-2: #ff6b6b;
+      --text: #e8ebf5;
+      --muted: #aab0cc;
+      --shadow: 0 10px 25px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 80% -10%, #20307a33, transparent),
+                  radial-gradient(800px 400px at -10% 110%, #7a203a33, transparent),
+                  var(--bg);
+      color: var(--text);
+      display: grid; place-items: center; padding: 24px;
+    }
+    .app {
+      width: 100%; max-width: 420px; background: color-mix(in oklab, var(--panel), black 5%);
+      border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; border: 1px solid #2a2f55;
+    }
+    .header {
+      display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #121630; border-bottom: 1px solid #272c52;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .3px; }
+    .brand .dot { width: 10px; height: 10px; border-radius: 999px; background: linear-gradient(135deg, var(--btn-accent), #9ad1ff); box-shadow: 0 0 16px #3a7afeaa; }
+
+    .display {
+      padding: 20px 16px 8px 16px; background: linear-gradient(180deg, #151a37, #121630);
+    }
+    .history { height: 24px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; user-select: none; }
+    .screen {
+      width: 100%; border: 0; background: transparent; color: var(--text);
+      font-size: clamp(28px, 6vw, 42px); text-align: right; font-variant-numeric: tabular-nums; outline: none;
+    }
+
+    .keys { display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); padding: 16px; background: #0f132b; }
+    button.key {
+      appearance: none; border: 0; border-radius: 14px; padding: 16px; font-size: 18px; font-weight: 600; color: var(--text);
+      background: var(--btn); box-shadow: inset 0 -2px 0 rgba(255,255,255,0.05), var(--shadow);
+      transition: transform .06s ease, filter .1s ease, background .2s ease;
+      cursor: pointer; outline: none;
+    }
+    button.key:active { transform: translateY(1px) scale(.995); filter: brightness(0.95); }
+    button.key:focus-visible { box-shadow: 0 0 0 3px #3a7afe88, inset 0 -2px 0 rgba(255,255,255,0.05), var(--shadow); }
+    .op { background: linear-gradient(180deg, #26306b, #1b2350); }
+    .accent { background: linear-gradient(180deg, var(--btn-accent), #2a5beb); color: #fff; }
+    .danger { background: linear-gradient(180deg, #ff8b8b, var(--btn-accent-2)); color: #141414; }
+    .span-2 { grid-column: span 2; }
+
+    .footer { color: var(--muted); text-align: center; padding: 10px 0 16px 0; font-size: 12px; background: #0f132b; }
+    .kbd { border: 1px solid #2a2f55; padding: 2px 6px; border-radius: 6px; background: #121630; color: #c9ceea; }
+
+    @media (max-width: 380px) {
+      .keys { gap: 8px; }
+      button.key { padding: 14px; font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" role="application" aria-label="Calculator">
+    <div class="header">
+      <div class="brand"><span class="dot" aria-hidden="true"></span> <span>Calculator</span></div>
+      <button class="key danger" id="clearAll" aria-label="Clear all (Esc)">AC</button>
+    </div>
+
+    <div class="display">
+      <div class="history" id="history" aria-live="polite"></div>
+      <input id="screen" class="screen" type="text" inputmode="decimal" autocomplete="off" aria-label="Calculator display" />
+    </div>
+
+    <div class="keys" id="keys">
+      <button class="key" data-key="7" aria-label="7">7</button>
+      <button class="key" data-key="8" aria-label="8">8</button>
+      <button class="key" data-key="9" aria-label="9">9</button>
+      <button class="key op" data-key="/" aria-label="divide">÷</button>
+
+      <button class="key" data-key="4" aria-label="4">4</button>
+      <button class="key" data-key="5" aria-label="5">5</button>
+      <button class="key" data-key="6" aria-label="6">6</button>
+      <button class="key op" data-key="*" aria-label="multiply">×</button>
+
+      <button class="key" data-key="1" aria-label="1">1</button>
+      <button class="key" data-key="2" aria-label="2">2</button>
+      <button class="key" data-key="3" aria-label="3">3</button>
+      <button class="key op" data-key="-" aria-label="minus">−</button>
+
+      <button class="key" data-key="0" aria-label="0">0</button>
+      <button class="key" data-key="." aria-label="dot">.</button>
+      <button class="key op" data-key="+" aria-label="plus">+</button>
+      <button class="key accent" data-action="equals" aria-label="equals (Enter)">=</button>
+
+      <button class="key" data-action="percent" aria-label="percent">%</button>
+      <button class="key" data-action="toggle-sign" aria-label="toggle sign">±</button>
+      <button class="key" data-action="backspace" aria-label="backspace (Delete)">⌫</button>
+      <button class="key span-2" data-action="copy" aria-label="copy result">Copy</button>
+    </div>
+
+    <div class="footer">
+      Keyboard: <span class="kbd">0–9</span> <span class="kbd">+</span> <span class="kbd">-</span> <span class="kbd">*</span> <span class="kbd">/</span> <span class="kbd">.</span> · <span class="kbd">Enter</span> = equals · <span class="kbd">Esc</span> AC · <span class="kbd">Backspace</span> delete
+    </div>
+  </main>
+
+  <script>
+    const screen = document.getElementById('screen');
+    const historyEl = document.getElementById('history');
+    const keys = document.getElementById('keys');
+    const clearAllBtn = document.getElementById('clearAll');
+
+    const isSafe = (s) => /^[0-9+\-*/.%()\s]*$/.test(s);
+
+    function formatNumber(n) {
+      if (!isFinite(n)) return String(n);
+      const str = n.toString();
+      // If scientific or too long, limit precision
+      if (/e/i.test(str) || Math.abs(n) > 1e12 || (Math.abs(n) < 1e-6 && n !== 0)) {
+        return Number(n).toExponential(8).replace(/\.0+e/, 'e');
+      }
+      // Avoid floating noise
+      const rounded = Math.round((n + Number.EPSILON) * 1e12) / 1e12;
+      return rounded.toString();
+    }
+
+    function evaluateExpression(expr) {
+      if (!expr) return '';
+      if (!isSafe(expr)) throw new Error('Invalid input');
+      // Replace unicode operators if pasted
+      expr = expr.replace(/×/g, '*').replace(/÷/g, '/');
+      // Percent handling: treat trailing `%` as /100, e.g., 50% -> 0.5, 200+10% -> 200 + (200*10/100)
+      // Simple approach: replace number% with (number/100)
+      expr = expr.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+      // Evaluate using Function while sandboxing globals
+      // eslint-disable-next-line no-new-func
+      const fn = new Function('return (' + expr + ')');
+      const val = fn();
+      if (typeof val !== 'number' || !isFinite(val)) throw new Error('Math error');
+      return formatNumber(val);
+    }
+
+    function appendToken(token) {
+      const start = screen.selectionStart;
+      const end = screen.selectionEnd;
+      const v = screen.value;
+      screen.value = v.slice(0, start) + token + v.slice(end);
+      const caret = start + token.length;
+      screen.setSelectionRange(caret, caret);
+      screen.focus();
+    }
+
+    function equals() {
+      const expr = screen.value.trim();
+      if (!expr) return;
+      try {
+        const res = evaluateExpression(expr);
+        historyEl.textContent = expr + ' =';
+        screen.value = res;
+        // Move caret to end
+        screen.setSelectionRange(screen.value.length, screen.value.length);
+      } catch (e) {
+        historyEl.textContent = '';
+        flashError(e.message);
+      }
+    }
+
+    function flashError(msg) {
+      screen.classList.add('error');
+      screen.setAttribute('aria-invalid', 'true');
+      screen.title = msg;
+      setTimeout(() => {
+        screen.classList.remove('error');
+        screen.removeAttribute('aria-invalid');
+        screen.title = '';
+      }, 1000);
+    }
+
+    // Button clicks
+    keys.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const key = btn.dataset.key;
+      const action = btn.dataset.action;
+
+      if (key) {
+        appendToken(key);
+        return;
+      }
+
+      switch (action) {
+        case 'equals':
+          equals();
+          break;
+        case 'percent':
+          appendToken('%');
+          break;
+        case 'toggle-sign': {
+          // Toggle sign of the current number token at caret
+          const pos = screen.selectionStart;
+          let v = screen.value;
+          // Find token boundaries
+          const left = v.slice(0, pos);
+          const right = v.slice(pos);
+          const m = left.match(/([\d.]+)$/);
+          if (m) {
+            const start = m.index + (left.length - m[0].length);
+            const num = m[0];
+            const before = v.slice(0, start);
+            const after = v.slice(pos);
+            const toggled = before.endsWith('(-') ? before.slice(0, -2) + num + ')' : `${before}(-${num})`;
+            // Rebuild using parentheses to preserve expressions
+            v = toggled + after;
+            screen.value = v;
+            const caret = toggled.length;
+            screen.setSelectionRange(caret, caret);
+          }
+          break;
+        }
+        case 'backspace': {
+          const start = screen.selectionStart;
+          const end = screen.selectionEnd;
+          if (start !== end) {
+            screen.value = screen.value.slice(0, start) + screen.value.slice(end);
+            screen.setSelectionRange(start, start);
+          } else if (start > 0) {
+            screen.value = screen.value.slice(0, start - 1) + screen.value.slice(end);
+            screen.setSelectionRange(start - 1, start - 1);
+          }
+          screen.focus();
+          break;
+        }
+        case 'copy': {
+          navigator.clipboard?.writeText(screen.value).then(() => {
+            historyEl.textContent = 'Copied to clipboard';
+            setTimeout(() => historyEl.textContent = '', 800);
+          });
+          break;
+        }
+      }
+    });
+
+    // AC button
+    clearAllBtn.addEventListener('click', () => {
+      screen.value = '';
+      historyEl.textContent = '';
+      screen.focus();
+    });
+
+    // Keyboard support
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); equals(); return; }
+      if (e.key === 'Escape') { screen.value = ''; historyEl.textContent = ''; return; }
+      if (e.key === 'Backspace') { return; } // default behavior ok
+      const allowed = '0123456789+-*/.%()';
+      if (allowed.includes(e.key)) return; // allow typing
+      // Prevent anything else (letters, etc.)
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+      }
+    });
+
+    // Initialize
+    screen.value = '';
+    screen.focus();
+  </script>
+</body>
+</html>
